@@ -14,7 +14,7 @@ The expanded “Think” content is then Chinese, without forcing the final answ
 
 - No extra model calls and no extra cost.
 - Does not rewrite the session log or interfere with tool calls; existing sessions keep working.
-- Takes effect for **new sessions** started after installation; already-running sessions keep the plugin revision they started with.
+- Start a **new session** to verify after installation; because the plugin registers a global prompt section, it may also take effect on the next model request of an existing session.
 
 ## Install
 
