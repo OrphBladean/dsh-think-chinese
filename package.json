@@ -1,0 +1,58 @@
+{
+  "name": "dsh-think-chinese",
+  "version": "1.0.0",
+  "description": "Makes the DeepSeek Harness (DSH) reason in Chinese by adding a system-prompt instruction, while final answers stay in the user's language.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "deepseek",
+    "chain-of-thought",
+    "reasoning",
+    "chinese",
+    "中文思考"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrphBladean/dsh-think-chinese.git"
+  },
+  "homepage": "https://github.com/OrphBladean/dsh-think-chinese#readme",
+  "bugs": {
+    "url": "https://github.com/OrphBladean/dsh-think-chinese/issues"
+  },
+  "author": "OrphBladean",
+  "license": "MIT"
+}

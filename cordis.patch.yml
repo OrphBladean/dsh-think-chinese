@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-think-chinese
+      name: dsh-think-chinese
+      config:
+        enabled: true
+        language: Simplified Chinese (简体中文)
