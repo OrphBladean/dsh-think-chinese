@@ -3,4 +3,5 @@
       name: dsh-think-chinese
       config:
         enabled: true
-        language: Simplified Chinese (简体中文)
+        language: 简体中文
+        reminder: every-step

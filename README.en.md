@@ -6,15 +6,17 @@ A DeepSeek Harness (DSH) plugin that forces every thinking output to be written 
 
 ## What it does
 
-Before every model request, DSH assembles a system prompt. This plugin adds one instruction to it:
+The plugin enforces Chinese reasoning in two layers:
 
-> **Every thinking output must be written in Chinese**, including planning, tool selection, self-checking, uncertainty, and error analysis, with no exceptions — even when the conversation, tool results, or files use another language. Keep the final answer in the user's language, and keep code, commands, paths, and other literal content in their required syntax.
+1. **A Chinese system-prompt section** requiring every thinking output to be Chinese.
+2. **A user-role reminder before every model step**, appended through `agent/pre-step`.
 
-All expanded “Think” content is then Chinese, without forcing the final answer into Chinese.
+A system-prompt instruction alone can be ignored in long, English-heavy sessions or after tool results, and DSH's `minimal` preset uses a complete persona that suppresses every other prompt section. The per-step reminder lands immediately before each model request and carries the rule in Chinese, so it covers both cases.
 
 - No extra model calls and no extra cost.
-- Does not rewrite the session log or interfere with tool calls; existing sessions keep working.
-- Start a **new session** to verify after installation; because the plugin registers a global prompt section, it may also take effect on the next model request of an existing session.
+- Reminders are recorded as attributed context messages (`source.kind = "dsh-think-chinese"`), not as user input.
+- It does not rewrite model output or interfere with tool calls; existing sessions keep working.
+- Installing or upgrading does not require restarting DSH; disable and re-enable the plugin row in Plugin Manager to hot-reload it (verified locally).
 
 ## Install
 
@@ -23,7 +25,7 @@ All expanded “Think” content is then Chinese, without forcing the final answ
 1. Open **Plugins**.
 2. Click **Add plugin** and select this repository directory (or the published package name).
 3. Confirm the row **Think in Chinese / 中文思考** appears.
-4. Start a new session.
+4. Verify in a new session.
 
 ### From the command line
 
@@ -36,7 +38,7 @@ git clone https://github.com/OrphBladean/dsh-think-chinese.git
 dsh plugin --profile web add ./dsh-think-chinese
 ```
 
-Replace `web` with your profile name, then start a **new session**.
+Replace `web` with your profile name.
 
 ## Configuration
 
@@ -46,32 +48,51 @@ Override the plugin row in your profile's `cordis.patch.yml`:
 - id: dsh-think-chinese
   config:
     enabled: true
-    language: Simplified Chinese (简体中文)
+    language: 简体中文
+    reminder: every-step
     extra: ''
 ```
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `enabled` | `true` | Set to `false` to skip the instruction without unloading the bundle. |
-| `language` | `Simplified Chinese (简体中文)` | The reasoning language name written into the prompt. |
-| `extra` | `''` | Extra requirement appended to the instruction. |
+| `enabled` | `true` | Set to `false` to register neither the section nor reminders. |
+| `language` | `简体中文` | Target language name written into the instruction and reminder. |
+| `reminder` | `every-step` | `every-step`: remind before every model step, including tool continuations; `every-turn`: only on a turn's first step; `off`: keep the system section only. |
+| `extra` | `''` | Extra text appended to the system-prompt section only. |
 
 ## Verify
 
 1. Confirm the plugin row is enabled in **Plugins**.
-2. Start a new session and ask a question that needs reasoning.
-3. Expand the **Think** row and confirm all reasoning is Chinese while the final answer stays in your language.
+2. Ask a reasoning question in an existing long session or a new session.
+3. Expand the **Think** row and confirm this step's reasoning is Chinese while the final answer stays in your language.
+4. You can see the plugin's context reminders (produced by `dsh-think-chinese`) in the session, showing that the per-step reminder reached the model.
+
+## Why not only a system prompt
+
+Two failure modes were reproduced from real session logs:
+
+- The system prompt already contained the Chinese rule, but long, English-heavy sessions still drifted back to English after tool calls.
+- DSH's `minimal` preset sets `persona.complete = true`, which by DSH's prompt rules suppresses all other sections.
+
+v1.2.0 therefore adds an `agent/pre-step` layer that appends a fresh user-role context reminder before every model request. This matches what community plugins such as `dsh-thinking-language` and `dsh-thinking-zh` do; this plugin also writes the rule text itself in Chinese to reinforce the language signal.
 
 ## How it works
 
-The package is a Host-only DSH bundle. `apply(ctx, config)` registers one prompt section named `dsh-think-chinese` through `ctx.systemPrompt.section()`, placed after the deployment persona and before tool guidance. It writes no session events and registers no tools or HTTP endpoints.
+The package is a Host-only DSH bundle. `apply(ctx, config)`:
+
+- registers a prompt section named `dsh-think-chinese` through `ctx.inject(['systemPrompt'], ...)`, ordered right after the deployment persona (order 1);
+- appends a user-role context message through `ctx.on('agent/pre-step', ...)` to the end of `decision.messages` for each step, with a fresh `randomUUID()` id and `source.kind = "dsh-think-chinese"`, `form: notice`;
+- leaves empty first steps, filtered empty batches, `reject` decisions, aborted requests, and retries that already carry this plugin's reminder untouched.
+
+It registers no tools, HTTP endpoints, or new session event types.
 
 ## Limitations
 
-- This is a strict prompt-level requirement, not a hard decoding constraint; a model may still mix languages in edge cases.
+- This is a strict prompt-level requirement, not a hard decoding constraint; a model may still ignore it in rare cases.
+- `every-step` adds one short context message per model step and costs a small number of input tokens; use `every-turn` or `off` to reduce that.
 - It only affects newly generated reasoning. Existing saved reasoning is not translated; use the built-in experimental *Reasoning translation* feature if you need a translation of displayed reasoning.
 - Models without visible reasoning are unaffected.
-- The final answer language stays “follow the user”. Add a requirement to `extra` if you want the answer forced into Chinese too.
+- `extra` is written only to the system-prompt section, so it does not apply when a preset suppresses that section (for example `minimal`).
 
 ## Development
 
@@ -80,7 +101,7 @@ npm install
 npm test
 ```
 
-Developed and verified on DSH `0.2.2-rc.5`, using the built-in `systemPrompt` service and the `@deepseek-ai/schemastery` validator.
+Developed and verified on DSH `0.2.2-rc.5`, using the built-in `systemPrompt` service, the `agent/pre-step` event, and the `@deepseek-ai/schemastery` validator.
 
 ## License
 
