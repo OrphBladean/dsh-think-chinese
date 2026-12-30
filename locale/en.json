@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Think in Chinese",
-    "description": "Adds a system-prompt instruction so the model reasons in Chinese while answers stay in the user's language."
+    "description": "Adds a strict system-prompt instruction so every thinking output is Chinese while answers stay in the user's language."
   }
 }

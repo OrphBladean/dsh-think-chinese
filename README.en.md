@@ -1,6 +1,6 @@
 # dsh-think-chinese
 
-A DeepSeek Harness (DSH) plugin that makes the model's internal reasoning chain run in Chinese while the final answer still follows the user's language.
+A DeepSeek Harness (DSH) plugin that forces every thinking output to be written in Chinese while the final answer still follows the user's language.
 
 [中文](README.md)
 
@@ -8,9 +8,9 @@ A DeepSeek Harness (DSH) plugin that makes the model's internal reasoning chain 
 
 Before every model request, DSH assembles a system prompt. This plugin adds one instruction to it:
 
-> Independently of the user's language, perform all internal reasoning and chain of thought in **Chinese**. Keep the final answer in the user's language, and keep code, commands, paths, and other literal content in their required syntax.
+> **Every thinking output must be written in Chinese**, including planning, tool selection, self-checking, uncertainty, and error analysis, with no exceptions — even when the conversation, tool results, or files use another language. Keep the final answer in the user's language, and keep code, commands, paths, and other literal content in their required syntax.
 
-The expanded “Think” content is then Chinese, without forcing the final answer into Chinese.
+All expanded “Think” content is then Chinese, without forcing the final answer into Chinese.
 
 - No extra model calls and no extra cost.
 - Does not rewrite the session log or interfere with tool calls; existing sessions keep working.
@@ -60,7 +60,7 @@ Override the plugin row in your profile's `cordis.patch.yml`:
 
 1. Confirm the plugin row is enabled in **Plugins**.
 2. Start a new session and ask a question that needs reasoning.
-3. Expand the **Think** row and confirm the reasoning is Chinese while the final answer stays in your language.
+3. Expand the **Think** row and confirm all reasoning is Chinese while the final answer stays in your language.
 
 ## How it works
 
@@ -68,7 +68,7 @@ The package is a Host-only DSH bundle. `apply(ctx, config)` registers one prompt
 
 ## Limitations
 
-- This is a strong prompt-level instruction, not a hard decoding constraint; a model may still mix languages in edge cases.
+- This is a strict prompt-level requirement, not a hard decoding constraint; a model may still mix languages in edge cases.
 - It only affects newly generated reasoning. Existing saved reasoning is not translated; use the built-in experimental *Reasoning translation* feature if you need a translation of displayed reasoning.
 - Models without visible reasoning are unaffected.
 - The final answer language stays “follow the user”. Add a requirement to `extra` if you want the answer forced into Chinese too.

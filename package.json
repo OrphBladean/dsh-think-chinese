@@ -1,7 +1,7 @@
 {
   "name": "dsh-think-chinese",
-  "version": "1.0.0",
-  "description": "Makes the DeepSeek Harness (DSH) reason in Chinese by adding a system-prompt instruction, while final answers stay in the user's language.",
+  "version": "1.1.0",
+  "description": "Forces every thinking output of the DeepSeek Harness (DSH) to be written in Chinese by adding a strict system-prompt instruction, while final answers stay in the user's language.",
   "type": "module",
   "main": "index.js",
   "exports": {

@@ -38,9 +38,9 @@ export function buildInstruction(config = {}) {
   const lines = [
     '## Thinking language',
     '',
-    `Always carry out your internal reasoning and chain of thought in ${language}, even when the user writes in another language.`,
+    `Every thinking output must be written in ${language}. This is a hard requirement: your entire chain of thought — planning, tool selection, self-checking, uncertainty, and error analysis — must be in ${language}, with no exceptions, even if the user writes in another language or the conversation, tool results, or files use another language.`,
+    `Never produce thinking output in any other natural language. If a technical term has no standard form in the target language, keep the original term in parentheses after its local description. Code, command lines, file paths, URLs, error messages, and other literal content keep their original text and syntax.`,
     "Keep the user-visible final answer in the language the user used unless they explicitly ask for a different one.",
-    'Tool names, commands, file paths, code, and other literal content keep their required syntax.',
   ]
   if (extra) lines.push('', extra)
   return lines.join('\n')

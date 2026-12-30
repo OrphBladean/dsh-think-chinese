@@ -32,9 +32,15 @@ test('Config applies defaults', () => {
   assert.equal(config.extra, '')
 })
 
-test('instruction names the requested language and keeps answers in the user language', () => {
+test('instruction forces every thinking output into the requested language', () => {
   const text = buildInstruction({ language: 'Japanese (日本語)' })
-  assert.match(text, /internal reasoning and chain of thought in Japanese \(日本語\)/)
+  assert.match(text, /Every thinking output must be written in Japanese \(日本語\)/)
+  assert.match(text, /with no exceptions/)
+  assert.match(text, /Never produce thinking output in any other natural language/)
+})
+
+test('instruction keeps the final answer in the user language', () => {
+  const text = buildInstruction({})
   assert.match(text, /final answer in the language the user used/)
 })
 
