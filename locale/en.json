@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Think in Chinese",
-    "description": "Forces every thinking output to be Chinese using a Chinese system-prompt rule and a short reminder before every model step; answers stay in the user's language."
+    "description": "Strengthens Chinese reasoning with a late highest-priority Chinese system-prompt section, a short reminder before each model step, and corrective reminders after English-heavy output."
   }
 }

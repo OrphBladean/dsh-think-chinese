@@ -1,20 +1,19 @@
 # dsh-think-chinese
 
-中文思考插件：让 **DeepSeek Harness（DSH）** 的所有思考输出都强制使用中文，最终回答仍跟随用户语言。
+强化中文思考插件：让 **DeepSeek Harness（DSH）** 尽量用中文进行内部推理，最终回答仍跟随用户语言。
 
 [English](README.en.md)
 
 ## 它做什么
 
-本插件用两层机制强制中文思考：
+本插件用三层机制把中文思考要求放到离模型最近的位置：
 
-1. **中文系统提示词段落**：向系统提示词加入“所有思考输出必须使用中文”的强制规则。
-2. **每步一条用户级提醒**：在每次模型请求前，通过 `agent/pre-step` 追加一条短提醒，要求本步继续使用中文推理。
-
-只有系统提示词时，长会话、英文历史或工具调用之后模型仍可能滑回英文；`minimal` 预设的 complete persona 还会屏蔽所有额外系统提示词段落。第二层提醒紧贴模型请求、并把规则本身写成中文，因此对这两种情况同样生效。
+1. **末尾的最高优先级系统提示词段落**：放在系统提示词最后（order `10300`），要求从第一个推理 token 起使用中文，禁止先用英文或其他语言思考再翻译。
+2. **每步一条短的用户级提醒**：通过 `agent/pre-step` 在每次模型请求前追加一条中文提醒。
+3. **英文输出后的纠正**：监听最终 reasoning 块和工具结果；如果检测到英文推理或英文为主的工具输出，下一步会切换成“纠正”文案或“工具输出是英文也不改变思考语言”的文案。
 
 - 不额外调用模型，不产生额外费用。
-- 提醒作为本插件来源的 context 消息记入会话（`source.kind = "dsh-think-chinese"`），不冒充用户输入。
+- 提醒以本插件来源的 context 消息记入会话（`source.kind = "dsh-think-chinese"`），不冒充用户输入。
 - 不改写模型输出，不干预工具调用；旧会话也能继续使用。
 - 安装或升级后不需要重启整个 DSH：插件管理器禁用再启用即可热重载（本机已验证）。
 
@@ -67,32 +66,40 @@ dsh plugin --profile web add ./dsh-think-chinese
 3. 展开 “Think / 思考” 行，确认本步推理为中文；最终答案仍是用户语言。
 4. 在会话中可看到本插件产生的上下文提醒（来自 `dsh-think-chinese`），说明每步提醒已送达模型。
 
-## 为什么不只写系统提示词
+## 为什么仍然可能看到英文
 
-在实际会话日志中可以复现两类失效：
+这不是可以只靠提示词彻底解决的问题。**V4.1-Flash（API 模型名 `deepseek-flash`）在长会话、工具调用多的场景中，会无视系统提示词，继续用英文写原始 reasoning。** 相关上游记录：
 
-- 系统提示词已经包含中文要求，但长时间、以英文为主的会话在工具调用后仍会让推理滑回英文。
-- DSH 的 `minimal` 预设使用 `persona.complete = true`，按 DSH 的提示词规则会抑制其他所有 section。
+- [deepseek-ai/DeepSeek-V3#1826](https://github.com/deepseek-ai/DeepSeek-V3/issues/1826)：DSH 会话日志显示，系统提示、人格设定和指令文件都要求中文思考，但 V4.1-Flash 在长会话 compaction 后 reasoning 中文占比降到 2%–8%；切换 provider 也没有立即改善；目前没有官方的 reasoning 语言 API 参数。
+- [deepseek-ai/DeepSeek-V3#1255](https://github.com/deepseek-ai/DeepSeek-V3/issues/1255)：受控实验显示，语境语言的影响很大；直接的 “Think in Chinese” 指令比输出层提示更稳定，但不能保证在所有工具会话中都持续生效。
+- 社区同类插件也把这个限制写进 README：例如 [yinghan-123/dsh-thinking-language](https://github.com/yinghan-123/dsh-thinking-language) 明确说“模型是否遵守仍不在插件的控制范围内”，并额外提供显示层守卫。
 
-因此 v1.2.0 增加了 `agent/pre-step` 层：在每一步模型请求前追加一条**新的、本插件来源的 user-role 上下文提醒**。这与社区中 `dsh-thinking-language`、`dsh-thinking-zh` 等插件的做法一致；本插件同时把规则文本本身改为中文，以强化语言信号。
+本插件在 v1.3.0 做了能做的最强提示词层加固：末尾系统段落、每步提醒、以及英文输出后的纠正。本机实测仍可能看到英文 reasoning，说明模型侧的漂移无法靠继续加提示词保证消除。
+
+如果你需要**显示出来的思考链必定是中文**，需要另外一层保障：
+
+- 启用 DSH 自带的 **Reasoning translation** 实验性功能，把显示的英文 reasoning 翻译成中文（会发送 reasoning 内容到所选翻译服务，使用 DeepSeek route 时还会产生额外费用）；
+- 或使用显示层语言守卫，把非中文 reasoning 折叠/隐藏，并提供查看原文的操作；
+- 或者在新会话中重新开始 —— 新鲜、以中文为主的会话通常更容易保持中文思考，但长工具会话仍可能漂移。
 
 ## 工作原理
 
 插件是 Host-only DSH bundle，导出 `apply(ctx, config)`：
 
-- 通过 `ctx.inject(['systemPrompt'], ...)` 注册名为 `dsh-think-chinese` 的提示词段落，位置紧跟在部署 persona 之后（order 1）。
-- 通过 `ctx.on('agent/pre-step', ...)` 在每一步的 `decision.messages` 末尾追加一条 user-role 上下文消息；消息以 `randomUUID()` 生成新 id，来源标记为 `dsh-think-chinese`，`form: notice`。
+- 通过 `ctx.inject(['systemPrompt'], ...)` 注册名为 `dsh-think-chinese` 的提示词段落，order 为 `10300`，位于 persona 和所有工具指引之后；`interpolate: false`。
+- 通过 `ctx.on('agent/pre-step', ...)` 在每一步的 `decision.messages` 末尾追加一条 user-role 上下文消息；消息带新 `randomUUID()`、来源标记 `dsh-think-chinese`、`form: notice`。
+- 通过 `agent/assistant-stream` 观察最终 reasoning 块，通过 `tools/result` 观察工具输出；英文推理/英文工具输出会让下一步的提醒切换为纠正文案。推理检测使用英文功能词密度，避免把“中文推理里夹代码标识符”误判成英文。
 - 空的首步、被过滤掉的空步骤、`reject` 决策、已中止的请求、以及已经带有本插件提醒的重试步骤都不会被注入。
 
 插件不注册工具、不提供 HTTP 接口、不修改会话事件类型。
 
 ## 已知限制
 
-- 这是**提示词层面的强制要求**，不是模型解码层面的硬锁定；不同模型仍可能有极少数不遵守的情况。
+- 这是**提示词层面的增强**，不是模型解码层面的硬锁定；在 V4.1-Flash 长工具会话中，即使提示词出现在系统、用户和纠正消息三层，模型仍可能用英文 reasoning。详见上方“为什么仍然可能看到英文”。
 - `every-step` 会在每个模型步骤追加一条短上下文消息，增加少量输入 token；可改用 `every-turn` 或 `off` 控制成本。
 - 只影响新生成的推理，不会翻译历史会话中已保存的思考内容；需要译文可使用 DSH 自带的 *Reasoning translation* 实验性功能。
 - 对不输出可见推理内容的模型无明显效果。
-- `extra` 只写入系统提示词段落；当预设屏蔽该段落（例如 `minimal`）时不会生效。
+- `extra` 只写入系统提示词段落；当预设屏蔽该段落（例如 `minimal`）时不会生效，但每步提醒仍然有效。
 
 ## 开发
 
@@ -101,7 +108,7 @@ npm install
 npm test
 ```
 
-插件在 DSH `0.2.2-rc.5` 上开发并验证，使用 DSH 内置的 `systemPrompt` 服务、`agent/pre-step` 事件与 `@deepseek-ai/schemastery` 校验器。
+插件在 DSH `0.2.2-rc.5` 上开发并验证，使用 DSH 内置的 `systemPrompt` 服务、`agent/pre-step` 与 `agent/assistant-stream` 事件、`tools/result` 事件与 `@deepseek-ai/schemastery` 校验器。
 
 ## 许可
 
