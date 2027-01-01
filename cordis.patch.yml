@@ -1,6 +1,6 @@
 - insert:
     - id: dsh-think-chinese
-      name: dsh-think-chinese
+      name: "@nahidaos/dsh-think-chinese"
       config:
         enabled: true
         language: 简体中文

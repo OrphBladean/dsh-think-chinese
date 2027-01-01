@@ -1,5 +1,5 @@
 {
-  "name": "dsh-think-chinese",
+  "name": "@nahidaos/dsh-think-chinese",
   "version": "1.3.0",
   "description": "Strengthens Chinese reasoning in the DeepSeek Harness (DSH) with a late highest-priority Chinese system-prompt section, a short user-role reminder before every model step, and corrective reminders after English-heavy tool output or reasoning.",
   "type": "module",
@@ -54,5 +54,8 @@
     "url": "https://github.com/OrphBladean/dsh-think-chinese/issues"
   },
   "author": "OrphBladean",
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
 }

@@ -1,5 +1,7 @@
 # dsh-think-chinese
 
+[![npm](https://img.shields.io/npm/v/@nahidaos/dsh-think-chinese?label=npm)](https://www.npmjs.com/package/@nahidaos/dsh-think-chinese)
+
 强化中文思考插件：让 **DeepSeek Harness（DSH）** 尽量用中文进行内部推理，最终回答仍跟随用户语言。
 
 [English](README.en.md)
@@ -29,6 +31,9 @@
 ### 方式二：命令行
 
 ```sh
+# 从 npm 安装
+dsh plugin --profile web add @nahidaos/dsh-think-chinese
+
 # 直接从 GitHub 安装
 dsh plugin --profile web add github:OrphBladean/dsh-think-chinese
 

@@ -1,5 +1,7 @@
 # dsh-think-chinese
 
+[![npm](https://img.shields.io/npm/v/@nahidaos/dsh-think-chinese?label=npm)](https://www.npmjs.com/package/@nahidaos/dsh-think-chinese)
+
 A DeepSeek Harness (DSH) plugin that strengthens Chinese reasoning while the final answer still follows the user's language.
 
 [中文](README.md)
@@ -29,6 +31,9 @@ The plugin puts the Chinese-reasoning rule as close to the model as possible in 
 ### From the command line
 
 ```sh
+# Install from npm
+dsh plugin --profile web add @nahidaos/dsh-think-chinese
+
 # Install straight from GitHub
 dsh plugin --profile web add github:OrphBladean/dsh-think-chinese
 
